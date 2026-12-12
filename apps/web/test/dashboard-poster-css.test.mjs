@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
-// The poster Home's stylesheet (plan 2026-12-12-dashboard-poster-home, Task 3). Only PosterHome
-// imports it, so every rule sits under .dp and today's Home and every other route stay unchanged.
+// The poster Home's stylesheet (plan 2026-12-12-dashboard-poster-home, Task 3). The dashboard layout
+// links it on every dashboard page (route-css.test.mjs: no unused preload), so every rule sits under
+// .dp and today's Home and every other page stay unchanged.
 
 const css = readFileSync(
   new URL(

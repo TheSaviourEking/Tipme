@@ -1,5 +1,4 @@
 'use client';
-import '@/components/dashboard-poster/dashboard-poster.css';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useSyncExternalStore } from 'react';

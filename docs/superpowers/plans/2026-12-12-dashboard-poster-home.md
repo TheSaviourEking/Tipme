@@ -62,7 +62,7 @@
   - The number cannot be held when there's nothing to withdraw, no bank is saved, or an identity check is needed.
 - **Motion:** with reduced motion, nothing loops, nothing is hidden, and the count-up shows the final number at once. A refetch never animates the balance upwards unless the API value rose (reuse `useBalanceRose`).
 - **Phones:** no sideways scroll at 390px. Every target is at least 44px.
-- **CSS:** all new rules sit under `.dp` in `components/dashboard-poster/dashboard-poster.css`, which only `PosterHome` imports, so today's Home and other routes are byte-for-byte unchanged.
+- **CSS:** all new rules sit under `.dp` in `components/dashboard-poster/dashboard-poster.css`, linked by the dashboard layout (12 Dec, CI on #455: imported by `PosterHome`, the nav's Home prefetch preloaded it unused on every other dashboard page), so it adds about 3 KB gzip to dashboard pages and, scoped under `.dp`, changes nothing outside the poster Home.
 - **Switch:** non-money (`money: false`), `default: false`, seeded by `DASHBOARD_POSTER_ENABLED`. Never turned on in production by this plan.
 
 ## Review Focus

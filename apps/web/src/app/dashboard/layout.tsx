@@ -6,6 +6,10 @@ import { PaymentModeScope } from '@/components/payment-mode-slot';
 import { ReleaseFlagsScope } from '@/components/release-flags-slot';
 import { DashboardShell } from './dashboard-shell';
 import './dashboard.css';
+// The poster Home's rules (all under .dp), linked here rather than by PosterHome: imported by the
+// page, /dashboard linked it with its route and the nav's Home link prefetch preloaded it, unused,
+// on every other dashboard page (preload-warnings e2e, route-css.test.mjs).
+import '@/components/dashboard-poster/dashboard-poster.css';
 
 export const metadata: Metadata = {
   title: { default: 'Dashboard', template: '%s · Dashboard | TipMe' },
