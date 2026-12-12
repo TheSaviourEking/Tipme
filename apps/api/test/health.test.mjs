@@ -40,4 +40,6 @@ test('/health/release reports bachs-live and paymentsLive false', async () => {
   assert.equal(data.paymentsLive, false);
   // Page Studio's switch, for the web's preview route (off by default).
   assert.equal(data.pageStudio, false);
+  // The new dashboard Home's switch (off by default).
+  assert.equal(data.dashboardPoster, false);
 });

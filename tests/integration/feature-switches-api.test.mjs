@@ -103,8 +103,8 @@ test('an owner reads every switch with its state, default and history', async ()
   const response = await opsCall(session, 'GET', '/v1/ops/switches');
   assert.equal(response.status, 200);
   const { switches } = (await response.json()).data;
-  // 12 from #216, business_pro, business_signup, business_owners, campaign_pages (train 2), tip_refunds (#221), you_collect (19 Nov 2026; built 22 Nov 2026, off), and giving (26 Nov 2026; built in plan Task 20, off). business_payout_fee_absorbed (18 Nov 2026) was retired for fee waivers (spec 2026-11-23 §5). referrals and referral_device_match (spec 2026-12-08) make 21, and the bank-name check's `bank_name_backfill` (spec 2026-12-09) makes 22, and `giving_collect` (phase 2 slice 1; built in plan Task 7, off) makes 23.
-  assert.equal(switches.length, 23);
+  // 12 from #216, business_pro, business_signup, business_owners, campaign_pages (train 2), tip_refunds (#221), you_collect (19 Nov 2026; built 22 Nov 2026, off), and giving (26 Nov 2026; built in plan Task 20, off). business_payout_fee_absorbed (18 Nov 2026) was retired for fee waivers (spec 2026-11-23 §5). referrals and referral_device_match (spec 2026-12-08) make 21, and the bank-name check's `bank_name_backfill` (spec 2026-12-09) makes 22, and `giving_collect` (phase 2 slice 1; built in plan Task 7, off) makes 23, and `dashboard_poster` (plan 2026-12-12) makes 24.
+  assert.equal(switches.length, 24);
   for (const key of ['referrals', 'referral_device_match']) {
     const entry = switches.find((s) => s.key === key);
     assert.equal(entry.on, false, key);

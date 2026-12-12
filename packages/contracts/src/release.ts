@@ -33,6 +33,11 @@ export interface ReleaseInfo {
    * (/studio-preview) answers 404 while it is off, like every Studio route.
    */
   pageStudio: boolean;
+  /**
+   * The poster-style dashboard Home is switched on (the `dashboard_poster` switch). Signed-in
+   * people see it only while on; today's Home stays for everyone otherwise.
+   */
+  dashboardPoster: boolean;
 }
 
 /** GET /health/backups (PR-011): how old the newest backups are, and the WAL archiver's state. */

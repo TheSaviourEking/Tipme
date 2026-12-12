@@ -48,6 +48,8 @@ export const FEATURE_SWITCHES = [
   'referral_device_match',
   // You collect bank-name check (spec 2026-12-09): reviews the bank names already saved.
   'bank_name_backfill',
+  // The poster-style dashboard Home (plan 2026-12-12): signed-in people see it only while on.
+  'dashboard_poster',
 ] as const;
 export type FeatureSwitch = (typeof FEATURE_SWITCHES)[number];
 
@@ -271,6 +273,14 @@ export const FEATURE_SWITCH_CATALOGUE: Record<
     money: false,
     default: false,
     env: onOff('BANK_NAME_BACKFILL'),
+  },
+  dashboard_poster: {
+    label: 'New dashboard Home',
+    description:
+      'Signed-in people see the new poster-style Home. Today’s Home stays for everyone while this is off.',
+    money: false,
+    default: false,
+    env: truthy('DASHBOARD_POSTER_ENABLED'),
   },
 };
 
