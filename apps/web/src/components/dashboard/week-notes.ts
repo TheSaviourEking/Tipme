@@ -15,6 +15,34 @@ const MOST_NOTES = 10;
 const MOST_PAGES = 4;
 
 /**
+ * Each tip's note, read one by one, in the order given. A note the recipient hid comes back without
+ * its text and is skipped, and one that cannot be read (even by a thrown network error) never loses
+ * the rest.
+ */
+async function readNotes(tips: MyTipRow[]): Promise<WeekNote[]> {
+  const details = await Promise.all(
+    tips.map(async (tip) => {
+      try {
+        const result = await apiFetch<MyTipDetail>(
+          `/v1/me/tips/${encodeURIComponent(tip.tipId)}`,
+        );
+        if (!result.ok || !result.data.message || result.data.messageHidden)
+          return null;
+        return {
+          tipId: tip.tipId,
+          note: result.data.message,
+          who: tip.supporterLabel ?? 'Anonymous',
+          grossMinor: tip.grossMinor,
+        };
+      } catch {
+        return null;
+      }
+    }),
+  );
+  return details.filter((note): note is WeekNote => note !== null);
+}
+
+/**
  * The notes supporters left in one week. The report holds only a count, so this reads the
  * recipient's paid tips with a note (newest first, as the list gives them), keeps those of that
  * week, and then reads each one. A note the recipient hid comes back without its text and is skipped.
@@ -44,27 +72,7 @@ export async function loadWeekNotes(week: string): Promise<WeekNote[]> {
     cursor = result.data.nextCursor;
     if (reachedOlder || !cursor || withNote.length >= MOST_NOTES) break;
   }
-  const details = await Promise.all(
-    withNote.slice(0, MOST_NOTES).map(async (tip) => {
-      // One note that cannot be read (even by a thrown network error) never loses the rest.
-      try {
-        const result = await apiFetch<MyTipDetail>(
-          `/v1/me/tips/${encodeURIComponent(tip.tipId)}`,
-        );
-        if (!result.ok || !result.data.message || result.data.messageHidden)
-          return null;
-        return {
-          tipId: tip.tipId,
-          note: result.data.message,
-          who: tip.supporterLabel ?? 'Anonymous',
-          grossMinor: tip.grossMinor,
-        };
-      } catch {
-        return null;
-      }
-    }),
-  );
-  return details.filter((note): note is WeekNote => note !== null);
+  return readNotes(withNote.slice(0, MOST_NOTES));
 }
 
 export function useWeekNotes(week: string): WeekNote[] | null {
@@ -87,4 +95,38 @@ export function useWeekNotes(week: string): WeekNote[] | null {
     };
   }, [week]);
   return state?.week === week ? state.notes : null;
+}
+
+/**
+ * The latest notes supporters left, newest first, up to `count` (Home's pile). Reads the first page
+ * of paid tips with a note only; fewer come back when some were hidden. Fails quietly to none.
+ */
+export async function loadLatestNotes(count: number): Promise<WeekNote[]> {
+  const result = await apiFetch<{
+    items: MyTipRow[];
+    nextCursor: string | null;
+  }>('/v1/me/tips?status=paid&note=with');
+  if (!result.ok) return [];
+  return readNotes(
+    result.data.items.filter((tip) => tip.hasMessage).slice(0, count),
+  );
+}
+
+/** Home's latest notes: null while they load, then the notes (none when reading failed). */
+export function useLatestNotes(count: number): WeekNote[] | null {
+  const [notes, setNotes] = useState<WeekNote[] | null>(null);
+  useEffect(() => {
+    let current = true;
+    loadLatestNotes(count)
+      .then((read) => {
+        if (current) setNotes(read);
+      })
+      .catch(() => {
+        if (current) setNotes([]);
+      });
+    return () => {
+      current = false;
+    };
+  }, [count]);
+  return notes;
 }
