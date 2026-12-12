@@ -12,6 +12,7 @@ import {
   seedFeatureSwitches,
   setFeatureSwitch,
 } from '../../dist/index.js';
+import { FEATURE_SWITCHES } from '@tipme/contracts';
 import { useDatabase } from './helpers.mjs';
 
 // Feature switches (owner, 14 Nov 2026): stored in admin, seeded once from the old variables.
@@ -53,7 +54,8 @@ test('the first start writes every switch: from the old variable if set, else th
     ).map((r) => [r.key, r]),
   );
   // 12 from #216, train 2's business_pro, business_signup, business_owners, campaign_pages, #221's tip_refunds, and you_collect (19 Nov 2026). business_payout_fee_absorbed (18 Nov 2026) was retired for fee waivers (spec 2026-11-23 §5). TipMe Giving's `giving` (plan 2026-11-26, Task 1) makes 19, and referral links' `referrals` and `referral_device_match` (spec 2026-12-08) make 21, and the bank-name check's `bank_name_backfill` (spec 2026-12-09) makes 22, and `giving_collect` (phase 2 slice 1) makes 23, and `dashboard_poster` (plan 2026-12-12) makes 24.
-  assert.equal(Object.keys(stored).length, 24);
+  assert.equal(Object.keys(stored).length, FEATURE_SWITCHES.length);
+  assert.equal(FEATURE_SWITCHES.length, 24);
   for (const key of ['referrals', 'referral_device_match']) {
     assert.equal(stored[key].enabled, false, key);
     assert.equal(stored[key].source, 'default', key);
@@ -74,7 +76,7 @@ test('the first start writes every switch: from the old variable if set, else th
   const [{ n }] = await rows(
     'SELECT count(*)::int AS n FROM feature_switch_changes',
   );
-  assert.equal(n, 23);
+  assert.equal(n, FEATURE_SWITCHES.length);
 });
 
 test('after the first start the stored value wins; a variable still set is ignored and named', async (t) => {
@@ -95,7 +97,7 @@ test('after the first start the stored value wins; a variable still set is ignor
   const [{ n }] = await rows(
     'SELECT count(*)::int AS n FROM feature_switch_changes',
   );
-  assert.equal(n, 23, 'a later start writes no history');
+  assert.equal(n, FEATURE_SWITCHES.length, 'a later start writes no history');
 });
 
 test('a malformed old variable stops the first start, naming it', async (t) => {
@@ -116,7 +118,7 @@ test('two processes starting at once write each switch once', async (t) => {
   const [{ n }] = await rows(
     'SELECT count(*)::int AS n FROM feature_switch_changes',
   );
-  assert.equal(n, 23);
+  assert.equal(n, FEATURE_SWITCHES.length);
 });
 
 test('reads are cached for under 30 seconds, and a change clears the cache', async (t) => {
@@ -271,7 +273,7 @@ test('setting a switch stores it, keeps history and audits it, and refuses no ch
   assert.equal(billing.history.length, 2);
   assert.equal(billing.history[0].approvedBy, SECOND);
   assert.equal(billing.history[1].source, 'default');
-  assert.equal(overview.length, 23);
+  assert.equal(overview.length, FEATURE_SWITCHES.length);
 });
 
 // Fee waivers (spec 2026-11-23 §5): the business payout fee switch is retired. Its stored row stays
@@ -290,7 +292,7 @@ test('business_payout_fee_absorbed is no longer a switch, and a stored row for i
     result.written.every((w) => w.key !== 'business_payout_fee_absorbed'),
   );
   const overview = await featureSwitchOverview(db);
-  assert.equal(overview.length, 23);
+  assert.equal(overview.length, FEATURE_SWITCHES.length);
   assert.ok(overview.every((s) => s.key !== 'business_payout_fee_absorbed'));
   await assert.rejects(
     db.transaction((tx) =>

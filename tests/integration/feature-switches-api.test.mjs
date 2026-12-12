@@ -3,7 +3,10 @@ import { randomUUID } from 'node:crypto';
 import { after, before, test } from 'node:test';
 import { openTestDatabase } from '../../packages/database/dist/test-support.js';
 import * as ops from '../../packages/database/dist/index.js';
-import { FEATURE_SWITCH_CATALOGUE } from '../../packages/contracts/dist/index.js';
+import {
+  FEATURE_SWITCH_CATALOGUE,
+  FEATURE_SWITCHES,
+} from '../../packages/contracts/dist/index.js';
 import {
   MAIL_SEAL_KEY,
   WEB,
@@ -60,7 +63,7 @@ test('the first start wrote every switch, the old variable included, and logged 
   const rows = await q(
     `SELECT key, enabled, source FROM feature_switches ORDER BY key`,
   );
-  assert.equal(rows.length, 23);
+  assert.equal(rows.length, FEATURE_SWITCHES.length);
   assert.deepEqual(
     rows.find((r) => r.key === 'business'),
     {
@@ -104,7 +107,7 @@ test('an owner reads every switch with its state, default and history', async ()
   assert.equal(response.status, 200);
   const { switches } = (await response.json()).data;
   // 12 from #216, business_pro, business_signup, business_owners, campaign_pages (train 2), tip_refunds (#221), you_collect (19 Nov 2026; built 22 Nov 2026, off), and giving (26 Nov 2026; built in plan Task 20, off). business_payout_fee_absorbed (18 Nov 2026) was retired for fee waivers (spec 2026-11-23 §5). referrals and referral_device_match (spec 2026-12-08) make 21, and the bank-name check's `bank_name_backfill` (spec 2026-12-09) makes 22, and `giving_collect` (phase 2 slice 1; built in plan Task 7, off) makes 23, and `dashboard_poster` (plan 2026-12-12) makes 24.
-  assert.equal(switches.length, 24);
+  assert.equal(switches.length, FEATURE_SWITCHES.length);
   for (const key of ['referrals', 'referral_device_match']) {
     const entry = switches.find((s) => s.key === key);
     assert.equal(entry.on, false, key);
