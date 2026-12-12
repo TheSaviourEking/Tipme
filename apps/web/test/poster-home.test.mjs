@@ -7,10 +7,19 @@ import {
   keepLine,
   pendingLine,
   posterHomeState,
+  shownBalanceMinor,
   todaySentence,
 } from '../src/lib/poster-home.ts';
 
-const summary = (availableMinor = '533500') => ({ availableMinor });
+const summary = (
+  availableMinor = '533500',
+  keptMinor = '0',
+  onItsWayMinor = '0',
+) => ({
+  availableMinor,
+  keptMinor,
+  onItsWayMinor,
+});
 const base = {
   summary: summary(),
   failed: false,
@@ -43,6 +52,36 @@ test('posterHomeState follows the order: failed, loading, new, check, no_bank, e
   );
   assert.equal(posterHomeState({ ...base, summary: summary('0') }), 'empty');
   assert.equal(posterHomeState(base), 'ready');
+});
+
+test('the shown balance is available, kept and on its way together, as today’s Home', () => {
+  assert.equal(shownBalanceMinor(summary('100', '20', '3')), '123');
+  assert.equal(shownBalanceMinor(summary('0')), '0');
+});
+
+test('money TipMe holds for a You collect recipient is never an empty balance', () => {
+  // Kept until they add bank details, or on its way: shown, but nothing to withdraw yet.
+  assert.equal(
+    posterHomeState({
+      ...base,
+      summary: summary('0', '500000'),
+      withdrawable: 0n,
+    }),
+    'ready',
+  );
+  assert.equal(
+    posterHomeState({
+      ...base,
+      summary: summary('0', '0', '7000'),
+      withdrawable: 0n,
+    }),
+    'ready',
+  );
+  assert.equal(canHold('ready', 0n), false);
+  assert.equal(
+    posterHomeState({ ...base, summary: summary('0', '0', '0') }),
+    'empty',
+  );
 });
 
 test('canHold is true only for ready with something withdrawable', () => {

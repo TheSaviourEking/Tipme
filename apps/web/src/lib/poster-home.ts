@@ -8,8 +8,27 @@ export type PosterHomeState =
 /** Where the person's "hide my balance" choice is kept in this browser. */
 export const HIDE_BALANCE_KEY = 'tm-hide-balance';
 
+/** The amounts that make up the balance Home shows. */
+export type ShownBalance = Pick<
+  DashboardSummary,
+  'availableMinor' | 'keptMinor' | 'onItsWayMinor'
+>;
+
+/**
+ * The balance Home shows, as today's Home does: available, plus what TipMe keeps for a You collect
+ * recipient and what is on its way to them. Kept and on its way are "0" for everyone else. Only
+ * part of it may be withdrawable now (withdrawableNow), which decides the hold, not this.
+ */
+export function shownBalanceMinor(summary: ShownBalance): string {
+  return (
+    BigInt(summary.availableMinor) +
+    BigInt(summary.keptMinor) +
+    BigInt(summary.onItsWayMinor)
+  ).toString();
+}
+
 export function posterHomeState(input: {
-  summary: Pick<DashboardSummary, 'availableMinor'> | null;
+  summary: ShownBalance | null;
   failed: boolean;
   tipCount: number | null;
   hasBank: boolean;
@@ -21,7 +40,8 @@ export function posterHomeState(input: {
   if (input.tipCount === 0) return 'new';
   if (input.needsCheck) return 'check';
   if (!input.hasBank) return 'no_bank';
-  if (input.summary.availableMinor === '0') return 'empty';
+  // Empty only when nothing at all is shown: money TipMe holds for them is never "empty".
+  if (shownBalanceMinor(input.summary) === '0') return 'empty';
   return 'ready';
 }
 

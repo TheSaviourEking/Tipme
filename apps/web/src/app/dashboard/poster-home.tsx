@@ -39,6 +39,7 @@ import {
   keepLine,
   pendingLine,
   posterHomeState,
+  shownBalanceMinor,
   todaySentence,
 } from '@/lib/poster-home';
 import { withdrawalInFlight } from '@/lib/quote-merge';
@@ -344,7 +345,7 @@ export default function PosterHome() {
                 {...handlers}
               >
                 <GiantMoney
-                  minor={summary.availableMinor}
+                  minor={shownBalanceMinor(summary)}
                   hidden={hidden}
                   countUp
                 />
@@ -413,11 +414,24 @@ export default function PosterHome() {
         </section>
         <Tape items={tips} tone="black" angle={-2.2} />
         <Tape items={tips} tone="white" angle={2.2} />
-        {reminders.length > 0 && (
+        {(state === 'check' || reminders.length > 0) && (
           <section
             className="owner-attention owner-attention--home"
             aria-label="Reminders"
           >
+            {state === 'check' && (
+              // Withdraw's own notice and action for it: re-read the full quote ("Check again").
+              <Slip
+                tone="neutral"
+                title={withdraw.notice.title}
+                data-testid="withdraw-check"
+              >
+                {withdraw.notice.body}{' '}
+                <Pill tone="black" onClick={() => void quote.reload()}>
+                  Check again
+                </Pill>
+              </Slip>
+            )}
             {reminders.map((item) => (
               <Slip key={item.id} tone="neutral" title={item.title}>
                 {item.body}
