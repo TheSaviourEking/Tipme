@@ -104,7 +104,7 @@ function moneyElement(element, sourceFile) {
     (attribute) =>
       ts.isJsxAttribute(attribute) &&
       attribute.name.getText(sourceFile) === 'className' &&
-      /(?<![\w-])money(?![\w-])/.test(
+      /(?<![\w-])(money|dp-amt)(?![\w-])/.test(
         attribute.initializer?.getText(sourceFile) ?? '',
       ),
   );
@@ -120,6 +120,11 @@ function inMoneyElement(node, sourceFile) {
 // The one exemption: the marketing home page sets its amounts in the prototype's own font, not
 // Inter (owner 11 Dec: home follows reference/index.html exactly). Every other page stays in the
 // money face.
+//
+// The second exemption: the dashboard poster's giant balance (.dp-amt) is Manrope 600 as the
+// dashboard skill sets it (DESIGN.md §type); its ₦ still comes from Inter through the glyph
+// fallback. Everything else on the poster stays in the money face. Only the `dp-amt` class
+// matches (see moneyElement), never a whole file.
 const LANDING_HOME = 'components/landing/';
 
 /** Every place a page writes an amount as text outside the money face: "file:line text". */

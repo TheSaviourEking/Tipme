@@ -26,6 +26,7 @@ test('the registered switches, page_studio and refund_fee_return included for th
     'business_shares',
     'business_signup',
     'campaign_pages',
+    'dashboard_poster',
     'giving',
     'giving_collect',
     'page_studio',
