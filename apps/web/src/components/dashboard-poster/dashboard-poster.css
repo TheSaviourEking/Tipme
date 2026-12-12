@@ -357,7 +357,7 @@
 }
 .dp .dp-stamp span {
   font-weight: 700;
-  font-size: 12.5px;
+  font-size: var(--text-xs);
   opacity: 0.8;
 }
 .dp .dp-stamp b {
@@ -368,7 +368,7 @@
 }
 .dp .dp-stamp small {
   font-weight: 800;
-  font-size: 12.5px;
+  font-size: var(--text-xs);
   opacity: 0.8;
 }
 .dp .dp-stamp small.dp-up {
@@ -443,7 +443,7 @@
 }
 .dp .dp-note small {
   font-weight: 700;
-  font-size: 12.5px;
+  font-size: var(--text-xs);
   color: #5b5852;
 }
 
