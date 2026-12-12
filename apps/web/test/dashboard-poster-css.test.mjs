@@ -96,14 +96,7 @@ test('reduced motion stops every animation', () => {
       declarations(body).some(([k, v]) => k === 'animation' && v === 'none'),
     )
     .flatMap(({ head }) => head.split(',').map((s) => s.trim()));
-  for (const cls of [
-    'dp-tape-track',
-    'dp-rv',
-    'dp-rl',
-    'dp-rr',
-    'dp-rs',
-    'dp-holdhint',
-  ])
+  for (const cls of ['dp-tape-track', 'dp-rv', 'dp-rl', 'dp-rr', 'dp-rs'])
     assert.ok(
       stopped.some((s) => new RegExp(`\\.${cls}(?![\\w-])`).test(s)),
       `.${cls} keeps animating under reduced motion`,
@@ -129,4 +122,23 @@ test('the fonts come from the root layout, never a new font file', () => {
   assert.doesNotMatch(css, /@font-face|@import|fonts\.googleapis/);
   assert.match(css, /var\(--font-manrope\)/);
   assert.match(css, /var\(--font-dm-serif\)/);
+});
+
+const rule = (selector) =>
+  new Map(
+    all
+      .filter(({ head, parents }) => parents.length === 0 && head === selector)
+      .flatMap(({ body }) => declarations(body)),
+  );
+
+test('the hold lets the page scroll up and down on a phone', () => {
+  assert.equal(rule('.dp .dp-hold').get('touch-action'), 'pan-y');
+});
+
+test('a long one-word first name wraps instead of being cut off', () => {
+  assert.equal(rule('.dp .dp-hi').get('overflow-wrap'), 'anywhere');
+});
+
+test('no rules for the hold hint that is never shown', () => {
+  assert.doesNotMatch(css, /dp-holdhint|dp-blink/);
 });

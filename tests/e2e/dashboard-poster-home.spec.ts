@@ -88,10 +88,17 @@ test.describe('with the switch on', () => {
           .getByRole('navigation', { name: 'Actions' })
           .getByRole('button', { name: 'Share link' }),
       ).toBeVisible();
-      // Today's Home is not there beside it.
+      // Today's Home is not there beside it: one balance, the poster's.
+      await expect(page.getByTestId('balance')).toHaveCount(1);
+      await expect(page.locator('.balance-card')).toHaveCount(0);
+      // Today's Home-only items, below the poster: the first-day steps and More (phones reach
+      // Campaigns and Get help only from here).
       await expect(
         page.getByRole('heading', { name: 'Get your page ready to share' }),
-      ).toHaveCount(0);
+      ).toBeVisible();
+      const more = page.getByRole('navigation', { name: 'More' });
+      await expect(more.getByRole('link', { name: 'Campaigns' })).toBeVisible();
+      await expect(more.getByRole('link', { name: 'Get help' })).toBeVisible();
     },
   );
 
@@ -106,7 +113,7 @@ test.describe('with the switch on', () => {
         0,
       );
       await expect(
-        page.getByRole('button', { name: /^Withdraw: hold/ }),
+        page.getByRole('button', { name: /Withdraw: hold/ }),
       ).toHaveCount(0);
       await expect(balance).not.toHaveAttribute('role', 'button');
       await expect(balance).not.toHaveAttribute('tabindex');
@@ -148,7 +155,7 @@ test.describe('with the switch on', () => {
     ).toBeVisible();
     await expect(page.getByText('Hold the number to withdraw')).toHaveCount(0);
     await expect(
-      page.getByRole('button', { name: /^Withdraw: hold/ }),
+      page.getByRole('button', { name: /Withdraw: hold/ }),
     ).toHaveCount(0);
     await page.unroute('**/v1/me/withdrawal-quote');
 
@@ -157,8 +164,9 @@ test.describe('with the switch on', () => {
       'Ready to withdraw ₦1,900',
     );
     await expect(page.getByText('Hold the number to withdraw')).toBeVisible();
+    // Its name says the amount, since a name replaces what is inside it.
     const hold = page.getByRole('button', {
-      name: 'Withdraw: hold for a moment, or press Enter',
+      name: 'Your balance, ₦1,900. Withdraw: hold for a moment, or press Enter',
     });
     await expect(hold).toBeVisible();
 
@@ -231,4 +239,105 @@ test.describe('with the switch on', () => {
     await posterReady(page);
     expect(await fitsViewport(page)).toBe(true);
   });
+
+  test(
+    'at 320, a long one-word first name and the add-bank pill wrap, never clip',
+    alone,
+    async ({ page }, testInfo) => {
+      await page.setViewportSize({ width: 320, height: 720 });
+      const { handle } = await signUpRecipient(page, testInfo);
+      await sql(
+        'UPDATE profiles SET display_name = $2 WHERE handle_lower = $1',
+        [handle.toLowerCase(), 'Oluwatobilobaadeyemi Okafor'],
+      );
+      // A returning person with money and no bank saved: the summary as read, with a balance.
+      await page.route('**/v1/me/dashboard', async (route) => {
+        const response = await route.fetch();
+        const body = (await response.json()) as {
+          data: Record<string, unknown>;
+        };
+        body.data.availableMinor = '190000';
+        await route.fulfill({ response, json: body });
+      });
+      await page.route('**/v1/me/withdrawal-quote', (route) =>
+        route.fulfill({
+          json: { data: { inReview: false, state: 'no_destination' } },
+        }),
+      );
+      await posterReady(page);
+      await expect(page.locator('.dp-hi')).toContainText(
+        'Oluwatobilobaadeyemi',
+      );
+      const pill = page
+        .getByRole('navigation', { name: 'Actions' })
+        .getByRole('link', { name: 'Add a bank account to withdraw' });
+      await expect(pill).toBeVisible();
+      const clipped = (selector: string) =>
+        page
+          .locator(selector)
+          .first()
+          .evaluate((el) => {
+            const box = el.getBoundingClientRect();
+            return (
+              el.scrollWidth > el.clientWidth + 1 ||
+              box.left < 0 ||
+              box.right > window.innerWidth
+            );
+          });
+      expect(await clipped('.dp-hi')).toBe(false);
+      expect(await clipped('.dp-acts .dp-pill-white')).toBe(false);
+      expect(await fitsViewport(page)).toBe(true);
+    },
+  );
+
+  test(
+    'the balance shows before the withdrawal quote answers; the pills wait for it',
+    alone,
+    async ({ page }, testInfo) => {
+      await signUpRecipient(page, testInfo);
+      let answer: () => void = () => undefined;
+      const answered = new Promise<void>((resolve) => {
+        answer = resolve;
+      });
+      await page.route('**/v1/me/withdrawal-quote', async (route) => {
+        await answered;
+        await route.continue();
+      });
+      await page.goto('/dashboard');
+      const home = page.locator('.dp');
+      await expect(home.getByTestId('balance')).toHaveText('₦0');
+      await expect(home.locator('.dp-say')).toBeVisible();
+      await expect(
+        home.getByRole('navigation', { name: 'Actions' }),
+      ).toHaveCount(0);
+      answer();
+      await expect(
+        home
+          .getByRole('navigation', { name: 'Actions' })
+          .getByRole('button', { name: 'Share link' }),
+      ).toBeVisible();
+    },
+  );
+
+  test(
+    'after a refresh fails, the balance says when it was last read',
+    alone,
+    async ({ page, browser }, testInfo) => {
+      test.setTimeout(90_000);
+      const { handle } = await signUpRecipient(page, testInfo);
+      const balance = await posterReady(page);
+      await expect(balance).toHaveText('₦0');
+      await expect(page.getByTestId('refresh-note')).toHaveCount(0);
+      // The tip's live signal re-reads the summary, and that read fails.
+      await page.route('**/v1/me/dashboard', (route) =>
+        route.fulfill({ status: 500, json: { error: 'boom' } }),
+      );
+      await tipAsVisitor(browser, handle, { name: 'Ada M.' });
+      await expect(page.getByTestId('refresh-note')).toHaveText(/^Updated /, {
+        timeout: 30_000,
+      });
+      // The last figures stay, marked as stale: never a blank or a made-up ₦0 after a failure.
+      await expect(balance).toHaveText('₦0');
+    },
+  );
 });

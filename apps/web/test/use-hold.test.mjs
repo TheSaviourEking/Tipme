@@ -1,6 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { holdProgress } from '../src/app/dashboard/use-hold.ts';
+import {
+  HOLD_SLOP_PX,
+  holdProgress,
+  movedOffHold,
+} from '../src/app/dashboard/use-hold.ts';
 
 // Home's balance is held for 0.9 s to go to Withdraw (plan 2026-12-12-dashboard-poster-home, Task 4).
 
@@ -23,4 +27,13 @@ test('a time before the hold started counts as not started', () => {
 
 test('another length can be given', () => {
   assert.equal(holdProgress(0, 700, 1400), 0.5);
+});
+
+test('a pointer that moves more than 10 px drops the hold (a scroll or a drag, not a hold)', () => {
+  assert.equal(HOLD_SLOP_PX, 10);
+  const at = { x: 100, y: 200 };
+  assert.equal(movedOffHold(at, { x: 100, y: 200 }), false);
+  assert.equal(movedOffHold(at, { x: 106, y: 208 }), false); // exactly 10 px
+  assert.equal(movedOffHold(at, { x: 100, y: 211 }), true);
+  assert.equal(movedOffHold(at, { x: 89, y: 200 }), true);
 });

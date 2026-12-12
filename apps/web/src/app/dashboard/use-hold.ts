@@ -21,9 +21,22 @@ export function holdProgress(
   return Math.min(1, (now - startedAt) / ms);
 }
 
+/** How far the pointer may move before a hold becomes a scroll or a drag and is dropped. */
+export const HOLD_SLOP_PX = 10;
+
+/** Whether a pointer that went down at `from` and is now at `to` has moved off the hold. */
+export function movedOffHold(
+  from: { x: number; y: number },
+  to: { x: number; y: number },
+  slop = HOLD_SLOP_PX,
+): boolean {
+  return Math.hypot(to.x - from.x, to.y - from.y) > slop;
+}
+
 /**
  * Press and hold an element for 0.9 s to call `onDone`. Letting go, or the pointer leaving, before
- * then cancels it. Enter or Space calls `onDone` at once. The fill is written to the element's
+ * then cancels it, and so does moving it more than 10 px (the page scrolling fires pointercancel,
+ * since the element lets the page pan up and down). Enter or Space calls `onDone` at once. The fill is written to the element's
  * `--h` (0 to 1) each frame, so the page doesn't re-render while it fills; `holding` is true while
  * a hold is under way. Nothing happens while `enabled` is false.
  */
@@ -32,6 +45,7 @@ export function useHold(onDone: () => void, enabled: boolean) {
   const frame = useRef(0);
   const done = useRef(onDone);
   const allowed = useRef(enabled);
+  const downAt = useRef({ x: 0, y: 0 });
   const [holding, setHolding] = useState(false);
   useEffect(() => {
     done.current = onDone;
@@ -58,6 +72,7 @@ export function useHold(onDone: () => void, enabled: boolean) {
   const onPointerDown = (event: PointerEvent<HTMLElement>) => {
     if (!enabled || event.button !== 0 || frame.current) return;
     event.preventDefault();
+    downAt.current = { x: event.clientX, y: event.clientY };
     setHolding(true);
     const startedAt = performance.now();
     const tick = (now: number) => {
@@ -78,6 +93,12 @@ export function useHold(onDone: () => void, enabled: boolean) {
     frame.current = requestAnimationFrame(tick);
   };
 
+  const onPointerMove = (event: PointerEvent<HTMLElement>) => {
+    if (!frame.current) return;
+    if (movedOffHold(downAt.current, { x: event.clientX, y: event.clientY }))
+      stop();
+  };
+
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
     if (!enabled || event.repeat) return;
     if (event.key !== 'Enter' && event.key !== ' ') return;
@@ -91,6 +112,7 @@ export function useHold(onDone: () => void, enabled: boolean) {
     handlers: enabled
       ? {
           onPointerDown,
+          onPointerMove,
           onPointerUp: stop,
           onPointerLeave: stop,
           onPointerCancel: stop,

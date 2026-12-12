@@ -27,10 +27,38 @@ export function shownBalanceMinor(summary: ShownBalance): string {
   ).toString();
 }
 
+type HomeSummary = ShownBalance & Pick<DashboardSummary, 'confirmingMinor'>;
+
+/**
+ * What the balance's story is from the summary and activity alone, before the withdrawal quote
+ * answers: so the number, its notes, the sentence and the stamps show at once, and only the pills
+ * and the hold wait for the quote. "New" is today's Home's first day: no activity at all and
+ * nothing shown or being checked. It never counts tips in the activity, which is only the newest 10
+ * rows of tips and withdrawals mixed (ten withdrawals since the last tip would read as new).
+ */
+export function posterCopyState(input: {
+  summary: HomeSummary | null;
+  /** Rows in /v1/me/activity; null while not read. */
+  activityCount: number | null;
+}): 'loading' | 'new' | 'empty' | 'ready' {
+  if (!input.summary || input.activityCount === null) return 'loading';
+  const shown = shownBalanceMinor(input.summary);
+  if (
+    input.activityCount === 0 &&
+    shown === '0' &&
+    BigInt(input.summary.confirmingMinor) === BigInt(0)
+  )
+    return 'new';
+  // Empty only when nothing at all is shown: money TipMe holds for them is never "empty".
+  return shown === '0' ? 'empty' : 'ready';
+}
+
+/** The first matching rule wins. Everything but 'failed' waits for the withdrawal quote. */
 export function posterHomeState(input: {
-  summary: ShownBalance | null;
+  summary: HomeSummary | null;
   failed: boolean;
-  tipCount: number | null;
+  /** Rows in /v1/me/activity; null while not read. */
+  activityCount: number | null;
   hasBank: boolean;
   needsCheck: boolean;
   /** The withdrawal quote answered or failed. Until then, whether a bank is saved isn't known. */
@@ -39,12 +67,11 @@ export function posterHomeState(input: {
 }): PosterHomeState {
   if (input.failed) return 'failed';
   if (!input.summary || !input.quoteSettled) return 'loading';
-  if (input.tipCount === 0) return 'new';
+  const story = posterCopyState(input);
+  if (story === 'new') return 'new';
   if (input.needsCheck) return 'check';
   if (!input.hasBank) return 'no_bank';
-  // Empty only when nothing at all is shown: money TipMe holds for them is never "empty".
-  if (shownBalanceMinor(input.summary) === '0') return 'empty';
-  return 'ready';
+  return story === 'empty' ? 'empty' : 'ready';
 }
 
 /**
@@ -85,9 +112,14 @@ export function greeting(firstName: string, now: Date): string {
   return `Good ${part}, ${firstName}.`;
 }
 
+/** 100% less `bps`, to two decimals with trailing zeros trimmed: exact, so it never overstates. */
 function percent(bps: number): string {
-  const value = 100 - bps / 100;
-  return Number.isInteger(value) ? String(value) : value.toFixed(1);
+  const keep = 10000 - Math.round(bps);
+  const whole = Math.floor(keep / 100);
+  const cents = String(keep % 100)
+    .padStart(2, '0')
+    .replace(/0+$/, '');
+  return cents ? `${whole}.${cents}` : String(whole);
 }
 
 /** The chip under the greeting: what the person keeps of a tip. Null (no chip) without rates. */
@@ -99,6 +131,20 @@ export function keepLine(
   if (plan === 'pro')
     return `TipMe Pro · You keep ${percent(rates.proBps)}% of every tip`;
   return `You keep ${percent(rates.freeBps)}% of every tip`;
+}
+
+/**
+ * The chip above the greeting: an offline page first. While TipMe covers the fee on new tips the
+ * "You keep N%" line isn't true, so there is no chip (the fee-waiver slip says what is).
+ */
+export function chipLine(input: {
+  offline: boolean;
+  waiverOn: boolean;
+  keep: string | null;
+}): string | null {
+  if (input.offline) return 'Your page is offline';
+  if (input.waiverOn) return null;
+  return input.keep;
 }
 
 export function todaySentence(

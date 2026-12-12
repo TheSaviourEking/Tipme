@@ -41,10 +41,10 @@ function giant(viewport, text) {
 }
 const MEASURED_OR_EST = (text) => MEASURED[text] ?? giantMoneyEm(text);
 
-test('₦999,999,999 fits inside 390 − 2×16 px on a phone and the 1240 px content width on a desktop', () => {
+test('₦999,999,999 fits inside 390 − 2×20 px on a phone and the 1240 px content width on a desktop', () => {
   for (const text of ['₦999,999,999', '₦999,999,999.99', '₦9,999,999,999']) {
-    assert.ok(giant(390, text).width <= 390 - 32, `${text} at 390px`);
-    assert.ok(giant(360, text).width <= 360 - 32, `${text} at 360px`);
+    assert.ok(giant(390, text).width <= 390 - 40, `${text} at 390px`);
+    assert.ok(giant(360, text).width <= 360 - 40, `${text} at 360px`);
     for (const vw of [1024, 1280, 1440, 1920, 2560])
       assert.ok(
         giant(vw, text).width <= Math.min(1240, vw - 80),

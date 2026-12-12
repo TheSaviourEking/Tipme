@@ -150,6 +150,14 @@
   gap: 10px;
 }
 
+/* Today's You collect no-bank line, said on the purple: full white, as the balance's notes. */
+.dp .collect-line {
+  color: var(--fg);
+}
+.dp .collect-line a {
+  color: var(--fg);
+}
+
 /* The voice line (the greeting) and the sentence under the number. */
 .dp .dp-hi {
   margin: 0;
@@ -158,6 +166,8 @@
   font-size: clamp(32px, 4vw, 54px);
   line-height: 1.02;
   letter-spacing: -0.04em;
+  /* A long one-word first name wraps instead of being cut off. */
+  overflow-wrap: anywhere;
   transform-origin: left center;
   transition:
     letter-spacing 0.5s var(--spring),
@@ -234,7 +244,8 @@
   position: relative;
   display: inline-block;
   cursor: pointer;
-  touch-action: none;
+  /* The page still scrolls up and down from the number: a scroll cancels the hold. */
+  touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
   transition: transform 0.3s var(--spring);
@@ -267,32 +278,6 @@
   outline-offset: 8px;
   border-radius: 20px;
 }
-.dp .dp-holdhint {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 14px;
-  font-weight: 700;
-  font-size: 15px;
-  color: #fff;
-}
-.dp .dp-holdhint i {
-  flex: 0 0 9px;
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: #0b0b0b;
-  animation: dp-blink 1.4s ease-in-out infinite;
-}
-.dp .dp-holdhint a {
-  color: #fff;
-}
-@keyframes dp-blink {
-  50% {
-    opacity: 0.25;
-  }
-}
-
 /* Pills: white first, black second, outlined third. */
 .dp .dp-pill {
   position: relative;
@@ -578,8 +563,14 @@
   }
   .dp .dp-acts .dp-pill {
     flex: 1 1 auto;
-    padding: 0 18px;
-    height: 56px;
+    /* A long label ("Add a bank account to withdraw") wraps on a narrow phone, never clips. */
+    min-width: 0;
+    max-width: 100%;
+    padding: 8px 18px;
+    height: auto;
+    min-height: 56px;
+    white-space: normal;
+    text-align: center;
   }
   .dp .dp-pile {
     min-height: 0;
@@ -613,8 +604,7 @@
   .dp .dp-rv,
   .dp .dp-rl,
   .dp .dp-rr,
-  .dp .dp-rs,
-  .dp .dp-holdhint i {
+  .dp .dp-rs {
     animation: none;
   }
   .dp .dp-hi,
