@@ -1,7 +1,8 @@
 'use client';
 
-import { useLayoutEffect, useRef } from 'react';
+import { useLayoutEffect, useRef, type CSSProperties } from 'react';
 import { formatNaira } from '@/lib/demo-amount';
+import { giantMoneyEm } from '@/lib/giant-money-fit';
 
 /** MOTION.md §1: giant numbers count up in 900 ms, cubic ease-out. */
 const COUNT_MS = 900;
@@ -19,6 +20,7 @@ function nairaParts(minor: bigint): { minus: string; digits: string } {
  * value when it first shows and whenever it rises; never down, never for a value that hasn't
  * changed, and never with reduced motion (the final value shows at once). The rendered text is
  * always the final value, so a server render, no JavaScript or a cancelled count shows the truth.
+ * A long amount shrinks to fit its row (--dp-fit, its width in em), so no digit is ever cut off.
  * `hidden` blurs the amount and tells screen readers it is hidden.
  */
 export function GiantMoney({
@@ -80,7 +82,10 @@ export function GiantMoney({
   }, [target, countUp]);
 
   return (
-    <div className={`dp-giant dp-num${hidden ? ' dp-hidden' : ''}`}>
+    <div
+      className={`dp-giant dp-num${hidden ? ' dp-hidden' : ''}`}
+      style={{ '--dp-fit': giantMoneyEm(formatNaira(target)) } as CSSProperties}
+    >
       {hidden ? <span className="dp-sr">Amount hidden</span> : null}
       <span className="dp-amt" aria-hidden={hidden || undefined}>
         {minus}

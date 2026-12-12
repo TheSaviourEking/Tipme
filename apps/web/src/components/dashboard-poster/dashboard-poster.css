@@ -26,6 +26,14 @@
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-manrope);
+  /* The width a giant number may take: the dashboard container (78rem, 2.5rem each side; a
+     scrollbar's worth more on desktop). */
+  --dp-room: min(1248px, calc(100vw - 96px));
+}
+@media (max-width: 640px) {
+  .dp {
+    --dp-room: calc(100vw - 40px);
+  }
 }
 .dp .dp-num {
   font-variant-numeric: tabular-nums;
@@ -185,7 +193,11 @@
 /* The giant number. */
 .dp .dp-giant {
   font-weight: 600;
-  font-size: clamp(72px, 19.6vw, 310px);
+  /* The reference size, shrunk only when the amount (--dp-fit em wide) would pass the room. */
+  font-size: min(
+    clamp(72px, 19.6vw, 310px),
+    calc(var(--dp-room) / var(--dp-fit, 1))
+  );
   letter-spacing: -0.065em;
   line-height: 0.86;
   white-space: nowrap;
@@ -547,7 +559,10 @@
     padding-bottom: 6px;
   }
   .dp .dp-giant {
-    font-size: clamp(64px, 19vw, 250px);
+    font-size: min(
+      clamp(64px, 19vw, 250px),
+      calc(var(--dp-room) / var(--dp-fit, 1))
+    );
   }
   .dp .dp-acts .dp-pill {
     flex: 1 1 auto;
