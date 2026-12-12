@@ -33,16 +33,39 @@ export function posterHomeState(input: {
   tipCount: number | null;
   hasBank: boolean;
   needsCheck: boolean;
+  /** The withdrawal quote answered or failed. Until then, whether a bank is saved isn't known. */
+  quoteSettled: boolean;
   withdrawable: bigint;
 }): PosterHomeState {
   if (input.failed) return 'failed';
-  if (!input.summary) return 'loading';
+  if (!input.summary || !input.quoteSettled) return 'loading';
   if (input.tipCount === 0) return 'new';
   if (input.needsCheck) return 'check';
   if (!input.hasBank) return 'no_bank';
   // Empty only when nothing at all is shown: money TipMe holds for them is never "empty".
   if (shownBalanceMinor(input.summary) === '0') return 'empty';
   return 'ready';
+}
+
+/**
+ * Home's read of the latest notes: `read` with what can be shown (none when the person has no
+ * notes), `unshown` when they have notes but none could be shown (hidden or unreadable), or `failed`.
+ */
+export type LatestNotesRead<Note = unknown> =
+  { state: 'read'; notes: Note[] } | { state: 'unshown' } | { state: 'failed' };
+
+/**
+ * What the notes pile shows. The "Your first note will land here." placeholder only for a new
+ * account or a person the read showed has no notes: never after a failed read, which would tell
+ * someone with notes that they have none.
+ */
+export function notesPile(
+  state: PosterHomeState,
+  read: LatestNotesRead | null,
+): 'notes' | 'placeholder' | 'nothing' {
+  if (read?.state === 'read' && read.notes.length > 0) return 'notes';
+  if (state === 'new' || read?.state === 'read') return 'placeholder';
+  return 'nothing';
 }
 
 /** The hold-to-withdraw control is live only when ready and something can go now. */

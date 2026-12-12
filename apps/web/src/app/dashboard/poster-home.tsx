@@ -4,12 +4,14 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import type { ActivityRow, DashboardSummary } from '@tipme/contracts';
+import { COLLECT_HELD_NOTE } from '@tipme/contracts/copy';
 import { Skeleton, Slip } from '@tipme/ui';
 import { useRecipient } from '@/components/account/recipient-context';
 import { ActivityList } from '@/components/dashboard/activity-list';
 import {
   CollectHeldNotes,
   useCollectStatus,
+  withAmount,
 } from '@/components/dashboard/collect-status';
 import { LoadFailed } from '@/components/dashboard/load-failed';
 import { Moments } from '@/components/dashboard/moments';
@@ -37,6 +39,7 @@ import {
   greeting,
   HIDE_BALANCE_KEY,
   keepLine,
+  notesPile,
   pendingLine,
   posterHomeState,
   shownBalanceMinor,
@@ -200,8 +203,13 @@ export default function PosterHome() {
       : null,
     hasBank: withdraw.kind !== 'no_destination',
     needsCheck: withdraw.kind === 'needs_check',
+    // As today's Home decides its Withdraw button: only once the quote answered or failed.
+    quoteSettled:
+      quote.data !== null || quote.error !== null || quote.needsCheck,
     withdrawable,
   });
+  // The poster's figures and actions wait for the state, so no pill flashes one way then another.
+  const shown = state === 'loading' ? null : summary;
   const holdable = canHold(state, withdrawable);
   const { attach, holding, handlers } = useHold(
     () => router.push(WITHDRAW),
@@ -243,8 +251,9 @@ export default function PosterHome() {
     ? 'Your page is offline'
     : keepLine(profile.plan ?? 'free', rates);
   const isNew = state === 'new';
-  const pending = summary ? pendingLine(summary.confirmingMinor) : null;
-  const sentence = summary ? todaySentence(state, summary.today) : null;
+  const pending = shown ? pendingLine(shown.confirmingMinor) : null;
+  const sentence = shown ? todaySentence(state, shown.today) : null;
+  const pile = notesPile(state, notes);
   const reminders = homeReminders(attention);
   const tips = (activity ?? [])
     .filter(
@@ -327,7 +336,7 @@ export default function PosterHome() {
                 <span className="dp-holdtip">Hold the number to withdraw</span>
               )}
             </div>
-            {summary ? (
+            {shown ? (
               // One element whatever the state, so the number never mounts (and counts up) twice.
               <div
                 ref={attach}
@@ -345,7 +354,7 @@ export default function PosterHome() {
                 {...handlers}
               >
                 <GiantMoney
-                  minor={shownBalanceMinor(summary)}
+                  minor={shownBalanceMinor(shown)}
                   hidden={hidden}
                   countUp
                 />
@@ -354,11 +363,30 @@ export default function PosterHome() {
               <Skeleton label="Loading your numbers" />
             )}
             {pending && <p className="dp-pend">{pending}</p>}
-            {summary && collect && (
-              <CollectHeldNotes summary={summary} className="dp-pend" />
+            {shown && collect && (
+              // The refund-held part is not in the balance, so it is said on its own below (R5-M2).
+              <CollectHeldNotes
+                summary={shown}
+                className="dp-pend"
+                refundHeld={false}
+              />
+            )}
+            {/* What the quote allows now, as today's Home says it (withdrawableNow). */}
+            {shown && withdrawable > BigInt(0) && (
+              <p className="dp-pend" data-testid="ready">
+                Ready to withdraw {formatNaira(withdrawable)}
+              </p>
+            )}
+            {shown && shown.refundHeldMinor !== '0' && (
+              <p className="dp-pend" data-testid="refund-held-note">
+                {withAmount(
+                  COLLECT_HELD_NOTE.refundHeld,
+                  shown.refundHeldMinor,
+                )}
+              </p>
             )}
           </div>
-          {summary && sentence && (
+          {shown && sentence && (
             <div className="dp-copy">
               <Sentence text={sentence.text} highlight={sentence.highlight} />
               <nav className="dp-acts dp-rl" aria-label="Actions">
@@ -371,19 +399,19 @@ export default function PosterHome() {
                 <div className="dp-stamps dp-rv">
                   <Stamp
                     label="Today"
-                    value={formatNaira(summary.today)}
+                    value={formatNaira(shown.today)}
                     change={stampChange(
-                      summary.today,
-                      summary.yesterday,
+                      shown.today,
+                      shown.yesterday,
                       'vs yesterday',
                     )}
                   />
                   <Stamp
                     label="This week"
-                    value={formatNaira(summary.thisWeek)}
+                    value={formatNaira(shown.thisWeek)}
                     change={stampChange(
-                      summary.thisWeek,
-                      summary.lastWeek,
+                      shown.thisWeek,
+                      shown.lastWeek,
                       'vs last week',
                     )}
                   />
@@ -391,10 +419,10 @@ export default function PosterHome() {
               )}
             </div>
           )}
-          {summary && notes && (
+          {shown && pile !== 'nothing' && (
             <div className="dp-pile dp-rv" role="group" aria-label="Notes">
-              {notes.length > 0 ? (
-                notes.map((note, i) => (
+              {pile === 'notes' && notes?.state === 'read' ? (
+                notes.notes.map((note, i) => (
                   <NotePaper
                     key={note.tipId}
                     name={note.who}

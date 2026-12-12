@@ -5,6 +5,7 @@ import {
   canHold,
   greeting,
   keepLine,
+  notesPile,
   pendingLine,
   posterHomeState,
   shownBalanceMinor,
@@ -26,6 +27,7 @@ const base = {
   tipCount: 3,
   hasBank: true,
   needsCheck: false,
+  quoteSettled: true,
   withdrawable: 100n,
 };
 
@@ -82,6 +84,31 @@ test('money TipMe holds for a You collect recipient is never an empty balance', 
     posterHomeState({ ...base, summary: summary('0', '0', '0') }),
     'empty',
   );
+});
+
+test('Home stays loading until the withdrawal quote has answered or failed', () => {
+  // No pill flashes Withdraw and then "Add a bank account to withdraw".
+  assert.equal(
+    posterHomeState({ ...base, quoteSettled: false, hasBank: false }),
+    'loading',
+  );
+  assert.equal(
+    posterHomeState({ ...base, quoteSettled: false, failed: true }),
+    'failed',
+  );
+  assert.equal(posterHomeState({ ...base, hasBank: false }), 'no_bank');
+});
+
+test('the notes pile shows notes, the first-note placeholder, or nothing', () => {
+  const note = { tipId: 't1', note: 'Thanks', who: 'Ada', grossMinor: '100' };
+  assert.equal(notesPile('ready', null), 'nothing');
+  assert.equal(notesPile('new', null), 'placeholder');
+  assert.equal(notesPile('new', { state: 'failed' }), 'placeholder');
+  assert.equal(notesPile('ready', { state: 'failed' }), 'nothing');
+  assert.equal(notesPile('ready', { state: 'read', notes: [] }), 'placeholder');
+  assert.equal(notesPile('ready', { state: 'read', notes: [note] }), 'notes');
+  // Notes exist but none could be shown (all hidden or unreadable): never "your first note".
+  assert.equal(notesPile('ready', { state: 'unshown' }), 'nothing');
 });
 
 test('canHold is true only for ready with something withdrawable', () => {

@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react';
 import type { MyTipDetail, MyTipRow } from '@tipme/contracts';
 import { isoWeekRange } from '@/lib/iso-week';
+import type { LatestNotesRead } from '@/lib/poster-home';
 import { apiFetch } from '@/lib/session-client';
 
 export interface WeekNote {
@@ -99,34 +100,41 @@ export function useWeekNotes(week: string): WeekNote[] | null {
 
 /**
  * The latest notes supporters left, newest first, up to `count` (Home's pile). Reads the first page
- * of paid tips with a note only; fewer come back when some were hidden. Fails quietly to none.
+ * of paid tips with a note only. `read` with no notes means the person has none; `unshown` means
+ * they have some but none could be shown (hidden, or their reads failed); `failed` that the list
+ * couldn't be read.
  */
-export async function loadLatestNotes(count: number): Promise<WeekNote[]> {
+export async function loadLatestNotes(
+  count: number,
+): Promise<LatestNotesRead<WeekNote>> {
   const result = await apiFetch<{
     items: MyTipRow[];
     nextCursor: string | null;
   }>('/v1/me/tips?status=paid&note=with');
-  if (!result.ok) return [];
-  return readNotes(
-    result.data.items.filter((tip) => tip.hasMessage).slice(0, count),
-  );
+  if (!result.ok) return { state: 'failed' };
+  const noted = result.data.items.filter((tip) => tip.hasMessage);
+  if (noted.length === 0) return { state: 'read', notes: [] };
+  const notes = await readNotes(noted.slice(0, count));
+  return notes.length > 0 ? { state: 'read', notes } : { state: 'unshown' };
 }
 
-/** Home's latest notes: null while they load, then the notes (none when reading failed). */
-export function useLatestNotes(count: number): WeekNote[] | null {
-  const [notes, setNotes] = useState<WeekNote[] | null>(null);
+/** Home's latest notes: null while they load. A thrown error counts as a failed read. */
+export function useLatestNotes(
+  count: number,
+): LatestNotesRead<WeekNote> | null {
+  const [read, setRead] = useState<LatestNotesRead<WeekNote> | null>(null);
   useEffect(() => {
     let current = true;
     loadLatestNotes(count)
-      .then((read) => {
-        if (current) setNotes(read);
+      .then((answer) => {
+        if (current) setRead(answer);
       })
       .catch(() => {
-        if (current) setNotes([]);
+        if (current) setRead({ state: 'failed' });
       });
     return () => {
       current = false;
     };
   }, [count]);
-  return notes;
+  return read;
 }
