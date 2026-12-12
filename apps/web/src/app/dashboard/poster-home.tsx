@@ -532,7 +532,8 @@ export default function PosterHome() {
             {/* What the quote allows now, as today's Home says it (withdrawableNow). */}
             {summary && withdrawable > BigInt(0) && (
               <p className="dp-pend" data-testid="ready">
-                Ready to withdraw {formatNaira(withdrawable)}
+                Ready to withdraw{' '}
+                <span className="money">{formatNaira(withdrawable)}</span>
               </p>
             )}
             {summary && summary.refundHeldMinor !== '0' && (
