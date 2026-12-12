@@ -52,8 +52,8 @@ test('the first start writes every switch: from the old variable if set, else th
       await rows('SELECT key, enabled, source, reason FROM feature_switches')
     ).map((r) => [r.key, r]),
   );
-  // 12 from #216, train 2's business_pro, business_signup, business_owners, campaign_pages, #221's tip_refunds, and you_collect (19 Nov 2026). business_payout_fee_absorbed (18 Nov 2026) was retired for fee waivers (spec 2026-11-23 §5). TipMe Giving's `giving` (plan 2026-11-26, Task 1) makes 19, and referral links' `referrals` and `referral_device_match` (spec 2026-12-08) make 21, and the bank-name check's `bank_name_backfill` (spec 2026-12-09) makes 22, and `giving_collect` (phase 2 slice 1) makes 23.
-  assert.equal(Object.keys(stored).length, 23);
+  // 12 from #216, train 2's business_pro, business_signup, business_owners, campaign_pages, #221's tip_refunds, and you_collect (19 Nov 2026). business_payout_fee_absorbed (18 Nov 2026) was retired for fee waivers (spec 2026-11-23 §5). TipMe Giving's `giving` (plan 2026-11-26, Task 1) makes 19, and referral links' `referrals` and `referral_device_match` (spec 2026-12-08) make 21, and the bank-name check's `bank_name_backfill` (spec 2026-12-09) makes 22, and `giving_collect` (phase 2 slice 1) makes 23, and `dashboard_poster` (plan 2026-12-12) makes 24.
+  assert.equal(Object.keys(stored).length, 24);
   for (const key of ['referrals', 'referral_device_match']) {
     assert.equal(stored[key].enabled, false, key);
     assert.equal(stored[key].source, 'default', key);
