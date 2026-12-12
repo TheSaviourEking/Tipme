@@ -23,6 +23,12 @@
   --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   position: relative;
   overflow-x: clip;
+  /* One full-bleed colour: the poster runs edge to edge out of the dashboard container, and its
+     content is padded back to the container's column, so it lines up with the nav above and its
+     width (--dp-room) is unchanged. `main` clips overflow-x, so a scrollbar's worth past 100vw
+     never scrolls sideways. */
+  margin-inline: calc(50% - 50vw);
+  padding-inline: calc(50vw - 50%);
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-manrope);
@@ -124,7 +130,8 @@
   margin-top: 16px;
   font-weight: 600;
   font-size: 14.5px;
-  color: var(--sub);
+  /* Full white: 5.7:1 on the purple, where --sub (86% white) is only about 4.6:1 at this size. */
+  color: var(--fg);
 }
 .dp .dp-copy {
   grid-area: copy;
@@ -205,7 +212,9 @@
   line-height: 0.86;
   white-space: nowrap;
   max-width: 100%;
-  margin: 10px 0 0 -0.03em;
+  /* The bottom pulls up by the .06em of line height the reference doesn't have (.86 against its
+     .8), so the line under the number sits where the reference's does. */
+  margin: 10px 0 -0.03em -0.03em;
 }
 .dp .dp-giant .dp-cur {
   font-family: inherit;

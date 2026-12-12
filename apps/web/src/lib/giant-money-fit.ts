@@ -2,12 +2,12 @@
  * How wide a giant amount is, in ems of its font size, so the poster can shrink a long balance to
  * fit its row instead of cutting it off (text that carries money is never covered).
  *
- * Measured in Chromium with the app's Manrope at weight 600, tabular numerals, tracking -.065em,
- * the ₦ sign at .46em (dashboard-poster.css, .dp-giant): a digit is .435em, a comma or a point
- * .185em, the sign with its margin .37em, a minus .505em. ₦999,999,999 measured 4.654em.
+ * Measured in Chromium on the built app's poster Home (.dp .dp-giant: Manrope 600, tabular
+ * numerals, tracking -.065em, the ₦ sign at .46em), 12 Dec 2026: a digit is .555em, a comma or a
+ * point .227em, the sign with its margin .388em, a minus .476em. ₦999,999,999 measured 5.833em.
  * The result carries a 3% margin for rounding and a fallback ₦ glyph.
  */
-const EM = { digit: 0.435, separator: 0.185, sign: 0.37, minus: 0.505 };
+const EM = { digit: 0.555, separator: 0.227, sign: 0.388, minus: 0.476 };
 const MARGIN = 1.03;
 
 /** The width in em of an amount as formatNaira writes it, e.g. '₦999,999,999' or '−₦2,500.50'. */

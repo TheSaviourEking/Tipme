@@ -6,15 +6,16 @@ import { giantMoneyEm } from '../src/lib/giant-money-fit.ts';
 
 // A long balance shrinks to fit its row instead of being cut off (Task 3 review, plan Review
 // Focus #4: a 9-digit balance at 390px fits with no sideways scroll). Widths measured in Chromium
-// with the app's Manrope (see lib/giant-money-fit.ts).
+// on the built app's poster Home (.dp .dp-giant, its own Manrope, tabular numerals), 12 Dec 2026.
 
 const MEASURED = {
-  '₦0': 0.804,
-  '₦5,000': 2.294,
-  '₦50,000,000': 4.219,
-  '₦999,999,999': 4.654,
-  '₦9,999,999,999': 5.274,
-  '₦999,999,999.99': 5.709,
+  '₦0': 0.942,
+  '₦5,000': 2.833,
+  '₦50,000,000': 5.278,
+  '₦999,999,999': 5.833,
+  '₦9,999,999,999': 6.614,
+  '₦999,999,999.99': 7.165,
+  '−₦5': 1.417,
 };
 
 test('the estimate is never narrower than the measured width, and at most 5% wider', () => {
@@ -54,7 +55,8 @@ test('₦999,999,999 fits inside 390 − 2×16 px on a phone and the 1240 px con
 
 test('short amounts keep the reference size', () => {
   for (const vw of [390, 768, 1440, 1920])
-    for (const text of ['₦0', '₦5,000', formatNaira('500000000')]) {
+    // Up to ₦50,000: a seven-figure amount is wider than the 1248 px row at the reference size.
+    for (const text of ['₦0', '₦5,000', formatNaira('5000000')]) {
       const { ref, size } = giant(vw, text);
       assert.equal(size, ref, `${text} at ${vw}px`);
     }
