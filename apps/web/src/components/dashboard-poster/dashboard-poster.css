@@ -85,6 +85,9 @@
   min-width: 0;
 }
 .dp .dp-bal-label {
+  /* Above the giant number, whose tall line box reaches up over this row and would take its taps. */
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
